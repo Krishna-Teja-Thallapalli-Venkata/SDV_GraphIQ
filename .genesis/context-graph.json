@@ -1,0 +1,15 @@
+{
+  "$comment": "nodes=modules, edges=[cause,effect] where cause is imported-by effect. ADD invariants by hand.",
+  "project": "SDV-GraphIQ",
+  "generated": "2026-07-09T07:29:34.318Z",
+  "nodes": [],
+  "edges": [],
+  "invariants": {
+    "llm_never_decides_block": "The LLM generates fix text only. The rule engine, not the LLM, decides severity, confidence, and whether to block CI. Violation = catastrophic (untrusted LLM overrides policy). Verified by: code audit of all LLM call paths.",
+    "false_calm_guard": "A parser failure that produces '0 issues — clean' report is WORSE than 50 false positives. Parse failures must be surfaced as T1 issues (LOUD), never silent skips. Violation = loss of engineer vigilance. Verified by: parse-failure test suite.",
+    "every_outbound_call_has_timeout": "Every HTTP/API call (LLM endpoint, S-CORE repos, etc.) must have a configured timeout + circuit-breaker. Verified by: grep for fetch/http calls without timeout config."
+  },
+  "freeze_boundary": [
+    "src/**"
+  ]
+}

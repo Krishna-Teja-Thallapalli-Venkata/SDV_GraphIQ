@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DONE — SDV-GraphIQ</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --line:#30363d; --ink:#e6edf3; --mut:#8b949e;
+          --ok:#2ea043; --warn:#d29922; --bad:#f85149; --accent:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.55 ui-sans-serif,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:920px; margin:0 auto; padding:32px 24px 80px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:18px; margin:32px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  .sub { color:var(--mut); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:12px 0; }
+  .locked { border-left:3px solid var(--warn); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mut); font-weight:600; }
+  code { background:#1f2630; padding:1px 6px; border-radius:5px; font-size:13px; }
+  .gate { display:flex; gap:10px; align-items:flex-start; padding:6px 0; }
+  .box { width:16px; height:16px; border:1.5px solid var(--mut); border-radius:4px; flex:0 0 auto; margin-top:2px; }
+  .done .box { background:var(--ok); border-color:var(--ok); }
+  .done .label { color:var(--mut); text-decoration:line-through; }
+  .pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mut); }
+  .pill.ok{color:var(--ok);border-color:var(--ok);} .pill.wip{color:var(--warn);border-color:var(--warn);}
+  .note { color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>DONE — SDV-GraphIQ</h1>
+  <p class="sub">The single source of truth for <b>what "done" means</b> and <b>the implementation plan</b>.
+     This file is LOCKED — the driver model may not edit it without explicit user request.
+     Updated: 2026-07-09 (M6-M12 added)</p>
+
+  <!-- ───────────── THE LOCKED SPEC ───────────── -->
+  <h2>1 · The Locked Spec (what we are building)</h2>
+  <div class="card locked">
+    <p><b>Cognitive job:</b> Build an SDV middleware config validation tool that detects service dependency issues — missing bindings, port conflicts, version mismatches — from config files at CI-time, assigns severity tiers via rule engine, generates fix text via LLM, and closes the feedback loop with engineer-confirmed issue data.</p>
+    <p><b>Inputs:</b> S-CORE Bazel BUILD/MODULE.bazel, Kanto container manifests (JSON), Kuksa databroker configs (YAML+.proto), Chariott provider metadata (JSON), docker-compose.yaml, systemd .service, Yocto .bb/.bbappend, README.md (LLM extraction) &nbsp;→&nbsp; <b>Outputs:</b> Structured issue list {type, severity, confidence, source_service, target_service, evidence, source_files, suggested_fix}</p>
+    <p><b>Autonomy level:</b> Semi-autonomous. Rule engine decides block/pass (T1–T5 policy tiers with EV thresholds). LLM generates fix text only — never decides severity or block. &nbsp;|&nbsp; <b>Human-in-the-loop points:</b> T2/T4 issues require manual review & confirm/reject. Policy threshold changes require PR+review with EV justification. Engineer confirms/rejects in Web UI feeding the feedback loop.</p>
+    <p><b>Failure tolerance:</b> False-calm (parser drift → "0 issues" on broken workspace) = catastrophic — guarded by T1 parse-failure alerts. High precision not required on Low-severity types (EV-based). &nbsp;|&nbsp; <b>Trust boundary:</b> LLM may never decide to block. All external config files are untrusted input (parsed, not executed). Policy changes require two-person rule (maintainer deploys + tech lead signs off).</p>
+    <p class="note">Filled during Genesis G0 via cognitive diagnostic. Scope: new · AI components: yes · Distributed: no · Trust boundary: no (LLM=pen, policy=mind) · Phase: design doc ready, starting build.</p>
+  </div>
+
+  <!-- ───────────── DEFINITION OF DONE ───────────── -->
+  <h2>2 · Definition of Done (binary gates — checked by the VERIFIER, not the maker)</h2>
+  <div class="card">
+    <div class="gate"><span class="box"></span><span class="label">Architecture style chosen with justification. Service graph exists. No cycles in dependency graph. <span class="note">(Phase 1 — System Architecture)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Service modules defined. Every outbound call has a timeout strategy. <span class="note">(Phase 3 — Backend Engineering)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Model routing table defined. All LLM outputs validated against schema. Prompt versioning strategy in place. <span class="note">(Phase 5 — LLM & Reasoning Layer)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Threat model exists with specific adversary categories. Prompt injection mitigated. <span class="note">(Phase 11 — Security Architecture)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Pipelines are idempotent and rerunnable. Schema changes are backward-compatible. <span class="note">(Phase 14 — Data Engineering Layer)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Every high-stakes action has an approval gate. Confidence threshold for escalation defined and tested. <span class="note">(Phase 19 — HITL Systems)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label"><code>npm run typecheck</code> clean AND <code>npm test</code> green in CI</span></div>
+    <div class="gate"><span class="box"></span><span class="label">One <code>verify</code> pass by a <b>separate</b> agent/model (L4 VERIFY — fresh context, different model)</span></div>
+    <div class="gate"><span class="box"></span><span class="label">No <code>context-graph.json</code> invariant violated by the change</span></div>
+    <p class="note">A milestone is DONE only when every box above is checked by the verifier. Gates from <code>agentic-swe-master</code> phase gates.</p>
+  </div>
+
+  <!-- ───────────── IMPLEMENTATION PLAN ───────────── -->
+  <h2>3 · Implementation Plan (the work, sliced into milestones)</h2>
+  <div class="card">
+      <table>
+        <thead><tr><th>#</th><th>Milestone</th><th>Phase</th><th>Demo command (proves it works)</th><th>Loops</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>M1</td><td>Sample configs + Parser</td><td>Phase 14 — Data Engineering</td><td><code>python src/parser/run.py samples/ --output %%TEMP%%\sdv-services.json && python -c "import json, os; d=json.load(open(os.environ['TEMP']+'\sdv-services.json')); assert len(d) >= 5; print('OK - ' + str(len(d)) + ' services parsed')"</code></td><td>L1, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M2</td><td>Rule engine + severity matrix</td><td>Phase 3 — Backend Engineering</td><td><code>python src/analyze.py /tmp/services.json --output /tmp/issues.json && python -c "import json; d=json.load(open('/tmp/issues.json')); assert len(d) >= 4; print(len(d), 'issues')"</code></td><td>L1, L3, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M3</td><td>Policy tier assignment</td><td>Phase 19 — HITL Systems</td><td><code>python src/gate.py %%TEMP%%\sdv-issues.json --block-tiers T1,T3 && echo "FAIL" || echo "OK - BLOCKED"</code></td><td>L1, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M4</td><td>API backend + UI</td><td>Phase 3 — Backend Engineering</td><td><code>curl -s http://localhost:8000/api/issues | python -c "import sys,json; d=json.load(sys.stdin); print(len(d), 'issues')"</code></td><td>L1, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M5</td><td>CI Action + Feedback loop</td><td>Phase 18 — CI/CD</td><td><code>curl -X POST http://localhost:8000/api/feedback -H "Content-Type: application/json" -d '{"issue_id":"demo","confirmed":true}' && curl http://localhost:8000/api/feedback</code></td><td>L1, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M6</td><td>Real S-CORE parsers + LLM explain</td><td>Phase 5 — LLM & Reasoning</td><td><code>python tests/test_m6.py</code></td><td>L1, L3, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M7</td><td>S-CORE parsers extension</td><td>Phase 14 — Data Engineering</td><td><code>python -c "from src.parser.bcr_resolver import resolve_bcr_version; print(resolve_bcr_version('jsoncpp'))"</code></td><td>L1, L3, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M8</td><td>S-CORE rule pack</td><td>Phase 3 — Backend Engineering</td><td><code>python -c "from src.rules.detection_rules import detect_missing_signal_providers, detect_missing_runtime_bindings; print('OK')"</code></td><td>L1, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M9</td><td>CI hardening + drift detector</td><td>Phase 19 — HITL Systems</td><td><code>python tests/test_m9.py</code></td><td>L1, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M10</td><td>Knowledge graph + JSON-schema</td><td>Phase 3 — Backend Engineering</td><td><code>curl -s http://localhost:8000/api/graph | python -c "import sys,json; d=json.load(sys.stdin); print(f'nodes={len(d[\"nodes\"])} edges={len(d[\"edges\"])}')"</code></td><td>L1, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M11</td><td>ADR divergence (Canvas 2D)</td><td>Phase 1 — System Architecture</td><td><code>cat .genesis/decisions/0004-canvas-2d-over-react-flow.md</code></td><td>L3, L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M12</td><td>Genesis housekeeping</td><td>Phase 0 — Project Setup</td><td><code>cat .genesis/checkpoints/M12.md</code></td><td>L4</td><td><span class="pill ok">done</span></td></tr>
+          <tr><td>M13</td><td>LLM explain integration</td><td>Phase 5 — LLM & Reasoning</td><td><code>python tests/test_m9.py</code></td><td>L1, L4</td><td><span class="pill ok">done</span></td></tr>
+          </tbody>
+      </table>
+    <p class="note">Total token budget = (n milestones × 50000). Update <span class="pill wip">wip</span> /
+       <span class="pill ok">done</span> as loops complete. This table is mirrored in <code>PLAN.md</code> for the agent to parse.</p>
+  </div>
+
+  <!-- ───────────── SKILL LOADING ───────────── -->
+  <h2>4 · Skill Loading Per Milestone</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Milestone</th><th>Always-on canon</th><th>Milestone-specific skills</th></tr></thead>
+      <tbody>
+        <tr><td>M1</td><td>agentic-swe-master, coding-orchestrator, modular-architecture</td><td>tdd, data-systems-engineering</td></tr>
+        <tr><td>M2</td><td>(canon)</td><td>tdd, production-readiness, llmops-ai-agents</td></tr>
+        <tr><td>M3</td><td>(canon)</td><td>tdd, security-engineering, distributed-systems</td></tr>
+        <tr><td>M6-M8</td><td>(canon)</td><td>tdd, data-systems-engineering, llmops-ai-agents</td></tr>
+        <tr><td>M9</td><td>(canon)</td><td>tdd, production-readiness</td></tr>
+        <tr><td>M10</td><td>(canon)</td><td>tdd, design-system skill</td></tr>
+        <tr><td>frontend M*</td><td>(canon)</td><td><b>design-system skill (MANDATORY)</b>, tdd, qa</td></tr>
+      </tbody>
+    </table>
+    <p class="note">If a milestone needs a skill not listed, G1 logs "skill X needed but not on the menu — loaded ad hoc" so the choice is visible.</p>
+  </div>
+
+</div>
+</body>
+</html>

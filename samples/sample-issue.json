@@ -1,0 +1,15 @@
+{
+  "type": "missing-service",
+  "severity": "HIGH",
+  "confidence": 0.95,
+  "source_service": "service-a",
+  "target_service": "telemetry_proto",
+  "evidence": "Service 'service-a' requires 'telemetry_proto' but no config defines it",
+  "source_files": [
+    "samples/service-catalog\\BUILD.bazel"
+  ],
+  "provenance": [
+    "explicit_config_field",
+    "source_code_inference"
+  ]
+}

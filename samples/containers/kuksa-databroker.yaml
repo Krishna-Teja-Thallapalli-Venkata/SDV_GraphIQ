@@ -1,0 +1,12 @@
+# Kuksa databroker config — SDV middleware
+databroker:
+  name: kuksa-databroker
+  version: "1.5.0"
+  provider: Eclipse SDV
+  endpoints:
+    grpc: "0.0.0.0:55555"
+    http: "0.0.0.0:55556"
+  requires: []
+  metadata:
+    - key: "data-points"
+      value: "Vehicle.Speed,Vehicle.Torque,Vehicle.SeatPosition"

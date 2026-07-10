@@ -1,0 +1,43 @@
+# Sample S-CORE BUILD file — service definitions for SDV GraphIQ demo
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("@com_github_grpc_grpc//bazel:grpc_build_system.bzl", "grpc_proto_library")
+
+# Service A — telemetry collector
+cc_binary(
+    name = "service_a",
+    srcs = ["service_a.cc"],
+    deps = [
+        ":telemetry_proto",
+        "@kuksa//databroker:grpc_client",
+    ],
+)
+
+grpc_proto_library(
+    name = "telemetry_proto",
+    srcs = ["telemetry.proto"],
+)
+
+# Service B — seat adjuster controller
+cc_binary(
+    name = "service_b",
+    srcs = ["service_b.cc"],
+    deps = [
+        ":seat_proto",
+        "@kuksa//databroker:grpc_client",
+    ],
+)
+
+grpc_proto_library(
+    name = "seat_proto",
+    srcs = ["seat.proto"],
+)
+
+# Service C — depends on nonexistent service (demo issue #1: missing-service)
+cc_binary(
+    name = "service_c",
+    srcs = ["service_c.cc"],
+    deps = [
+        ":telemetry_proto",
+        "@nonexistent//service:missing_dep",  # ← THIS SERVICE DOES NOT EXIST
+    ],
+)

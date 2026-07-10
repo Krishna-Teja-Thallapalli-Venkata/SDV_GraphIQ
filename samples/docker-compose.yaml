@@ -1,0 +1,27 @@
+version: "3.8"
+services:
+  kuksa-databroker:
+    image: eclipse/kuksa-databroker:1.5.0
+    ports:
+      - "55555:55555"
+    environment:
+      - KUKSA_PORT=55555
+
+  telemetry-service:
+    build: ./service-a
+    depends_on:
+      - kuksa-databroker
+    ports:
+      - "55555:55555"          # ← demo issue #2: port conflict with kuksa-databroker
+    environment:
+      - KUKSA_ADDR=localhost:55555  # ← demo issue #4: should use service name not localhost
+      - REQUIRES_VERSION=kuksa-databroker>=2.0  # ← demo issue #3: version mismatch (databroker is 1.5)
+
+  seat-adjuster:
+    build: ./service-b
+    depends_on:
+      - kuksa-databroker
+    ports:
+      - "55557:55557"
+    environment:
+      - KUKSA_ADDR=kuksa-databroker:55555

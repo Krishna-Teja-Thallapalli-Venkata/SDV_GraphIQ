@@ -1,0 +1,89 @@
+{
+    "modules": {
+        "target_sw": {
+            "score_baselibs": {
+                "repo": "https://github.com/eclipse-score/baselibs.git",
+                "hash": "cab36dd7de92c282f67e78e88032e08585803528",
+                "metadata": {
+                    "extra_test_config": ["@score_baselibs//score/json:base_library=nlohmann"],
+                    "exclude_test_targets": ["//score/language/safecpp/aborts_upon_exception:abortsuponexception_toolchain_test"],
+                    "langs": ["cpp"]
+                }
+            },
+            "score_baselibs_rust": {
+                "repo": "https://github.com/eclipse-score/baselibs_rust.git",
+                "hash": "4050b62f298b639d27c092f63858642c3d08f9a0",
+                "metadata": {
+                    "code_root_path": "//src/...",
+                    "langs": ["rust"]
+                }
+            },
+            "score_communication": {
+                "repo": "https://github.com/eclipse-score/communication.git",
+                "hash": "b021eccf1d811625d21eeb493071c0c4f4f6243a",
+                "bazel_patches": ["//patches/communication:001-expose-comm-examples.patch"],
+                "metadata": {
+                    "code_root_path": "//score/mw/com/impl/..."
+                }
+            },
+            "score_lifecycle_health": {
+                "repo": "https://github.com/eclipse-score/lifecycle.git",
+                "hash": "2f2e9c4c3e6c6b38abd0b72f78c8ffb96dc7f9e8",
+                "metadata": {
+                    "code_root_path": "//src/..."
+                }
+            },
+            "score_logging": {
+                "repo": "https://github.com/eclipse-score/logging.git",
+                "hash": "0e9187f79a9935ca192779234b82f9d00dc4e335",
+                "metadata": {}
+            },
+            "score_orchestrator": {
+                "repo": "https://github.com/eclipse-score/orchestrator.git",
+                "hash": "c5bcbd39fc6e124a26b1d66abbfc696a3319c2a4",
+                "metadata": {
+                    "code_root_path": "//src/...",
+                    "langs": ["rust"]
+                }
+            },
+            "score_persistency": {
+                "repo": "https://github.com/eclipse-score/persistency.git",
+                "hash": "4d1fa1ae3c55d27d0f1e863b8cdf59a148651c5d",
+                "metadata": {
+                    "code_root_path": "//src/...",
+                    "langs": ["cpp", "rust"]
+                }
+            },
+            "score_kyron": {
+                "repo": "https://github.com/eclipse-score/kyron.git",
+                "hash": "fc9218cc23d5fc62dd45b2e9dfcc9403e71ab27a",
+                "metadata": {
+                    "code_root_path": "//src/...",
+                    "langs": ["rust"]
+                }
+            },
+            "score_time": {
+                "repo": "https://github.com/eclipse-score/time.git",
+                "hash": "414d4ce4d984e461db8153c95eceb9d5a2020f57",
+                "metadata": {
+                    "langs": ["cpp"]
+                }
+            }
+        },
+        "tooling": {
+            "score_tooling": {
+                "repo": "https://github.com/eclipse-score/tooling.git",
+                "hash": "1159dcf9d35981ac4877265eff7a1e7a24452161"
+            },
+            "score_docs_as_code": {
+                "repo": "https://github.com/eclipse-score/docs-as-code.git",
+                "hash": "1939bde2a3a3e023bcba726085be40471fd93fd4"
+            },
+            "score_process": {
+                "repo": "https://github.com/eclipse-score/process_description.git",
+                "hash": "42cfa87d5650fe4b70fcb8dce1cc0e24b658d687"
+            }
+        }
+    },
+    "timestamp": "2026-05-26T07:01:41+00:00Z"
+}

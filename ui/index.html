@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SDV-GraphIQ</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen,Ubuntu,sans-serif;background:#ffffff;color:#1f2328;display:flex;flex-direction:column;height:100vh}
+  #topBar{display:flex;align-items:center;gap:8px;padding:8px 16px;background:#f6f8fa;border-bottom:1px solid #d0d7de;flex-shrink:0;flex-wrap:wrap}
+  #topBar h1{font-size:15px;color:#0969da;white-space:nowrap}
+  #topBar .sub{font-size:11px;color:#656d76;white-space:nowrap}
+  .sep{width:1px;height:22px;background:#d0d7de}
+  #mainRow{display:flex;flex:1;overflow:hidden}
+  #sidebar{width:420px;border-right:1px solid #d0d7de;overflow-y:auto;padding:10px 14px;flex-shrink:0;background:#ffffff}
+  #graph{flex:1;position:relative;background:#fafbfc}
+  #graph canvas{width:100%;height:100%;display:block}
+  .summary{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
+  .summary span{font-size:11px;padding:2px 10px;border-radius:999px;border:1px solid #d0d7de;background:#f6f8fa}
+  .stats-badge{font-size:11px;padding:2px 10px;border-radius:999px;border:1px solid #d0d7de;background:#ffffff;font-weight:600}
+  .stats-badge.block{color:#b91c1c;border-color:#fecaca;background:#fef2f2}
+  .stats-badge.ok{color:#1a7f37;border-color:#dafbe1;background:#dafbe1}
+  .issue{padding:9px 12px;border:1px solid #d0d7de;border-radius:8px;margin-bottom:6px;cursor:pointer;transition:.15s;background:#ffffff}
+  .issue:hover{border-color:#0969da;box-shadow:0 1px 4px rgba(9,105,218,0.12)}
+  .issue .hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+  .issue .type{font-weight:600;font-size:13px;color:#1f2328}
+  .issue .svc{font-size:12px;color:#656d76}
+  .issue .evidence{font-size:11px;color:#656d76;margin-top:3px}
+  .issue .sev-tag{font-size:10px;padding:1px 7px;border-radius:999px;font-weight:600;margin-left:6px}
+  .sev-HIGH{background:#fef2f2;color:#b91c1c}
+  .sev-MEDIUM{background:#fffbeb;color:#92400e}
+  .sev-LOW{background:#f0f6ff;color:#0969da}
+  .tier{font-size:10px;padding:2px 8px;border-radius:999px;font-weight:600}
+  .T1{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+  .T2{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+  .T3{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+  .T4{background:#fefce8;color:#854d0e;border:1px solid #fef08a}
+  .T5{background:#f9fafb;color:#6b7280;border:1px solid #e5e7eb}
+  .selected{ border-color:#0969da; background:#f0f6ff; box-shadow:0 0 0 2px rgba(9,105,218,0.15) }
+  #tooltip{position:absolute;background:#ffffff;border:1px solid #d0d7de;border-radius:8px;padding:10px 14px;font-size:12px;pointer-events:none;display:none;z-index:10;max-width:300px;box-shadow:0 4px 12px rgba(0,0,0,0.08);color:#1f2328}
+  #tooltip .tt-hdr{font-weight:600;margin-bottom:4px}
+  #explainModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.35);z-index:100;display:none;justify-content:center;align-items:center}
+  #explainModal .modal{background:#ffffff;border:1px solid #d0d7de;border-radius:12px;padding:24px;max-width:640px;width:90%;max-height:80vh;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.12)}
+  #explainModal h2{font-size:16px;margin-bottom:12px;color:#0969da}
+  #explainModal h3{font-size:13px;margin-top:16px;margin-bottom:6px;color:#1f2328}
+  #explainModal p{font-size:13px;color:#656d76;line-height:1.6;margin-bottom:8px}
+  #explainModal pre{background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:12px;font-size:12px;overflow-x:auto;white-space:pre-wrap;color:#1f2328;font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+  #explainModal .close{float:right;background:transparent;border:1px solid #d0d7de;color:#656d76;padding:4px 14px;border-radius:6px;cursor:pointer;font-size:12px}
+  #explainModal .close:hover{color:#1f2328;border-color:#1f2328}
+  #loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#656d76;font-size:14px}
+  .legend{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding:6px 0;border-top:1px solid #d0d7de;border-bottom:1px solid #d0d7de}
+  .legend-item{font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid #d0d7de;color:#656d76;display:flex;align-items:center;gap:4px;background:#f6f8fa}
+  .legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .filter-bar{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+  .filter-btn{padding:3px 10px;border-radius:999px;border:1px solid #d0d7de;background:#ffffff;color:#656d76;font-size:11px;cursor:pointer;transition:.1s}
+  .filter-btn.active{background:#0969da;border-color:#0969da;color:#ffffff}
+  .filter-btn:hover:not(.active){background:#f6f8fa}
+  .filter-btn.type-btn.active{background:#8250df;border-color:#8250df;color:#fff}
+  .filter-btn.sev-btn.active.LOW{background:#0969da;border-color:#0969da;color:#fff}
+  .filter-btn.sev-btn.active.MEDIUM{background:#92400e;border-color:#92400e;color:#fff}
+  .filter-btn.sev-btn.active.HIGH{background:#b91c1c;border-color:#b91c1c;color:#fff}
+  #searchInput{padding:4px 10px;border:1px solid #d0d7de;border-radius:999px;font-size:12px;width:180px;background:#ffffff;color:#1f2328;outline:none}
+  #searchInput:focus{border-color:#0969da;box-shadow:0 0 0 2px rgba(9,105,218,0.15)}
+  .sort-btn{padding:3px 8px;border-radius:4px;border:1px solid #d0d7de;background:#ffffff;color:#656d76;font-size:11px;cursor:pointer;font-family:inherit}
+  .sort-btn.active{background:#f6f8fa;color:#1f2328;border-color:#1f2328}
+  .e-btn{padding:3px 10px;border-radius:4px;border:1px solid #d0d7de;background:#ffffff;color:#656d76;font-size:11px;cursor:pointer}
+  .e-btn:hover{background:#f6f8fa;border-color:#1f2328;color:#1f2328}
+  #detailPanel{display:none;margin-bottom:8px;padding:10px 12px;border:1px solid #0969da;border-radius:8px;background:#f0f6ff;font-size:12px}
+  .issue-actions{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+  .btn-sm{padding:2px 10px;border-radius:4px;font-size:11px;cursor:pointer;border:1px solid;background:transparent;transition:.1s;font-family:inherit}
+  .btn-confirm{color:#1a7f37;border-color:#1a7f37}
+  .btn-confirm:hover{background:#dafbe1}
+  .btn-reject{color:#cf222e;border-color:#cf222e}
+  .btn-reject:hover{background:#ffebe9}
+  .btn-explain{color:#0969da;border-color:#0969da}
+  .btn-explain:hover{background:#ddf4ff}
+  .fb-label{font-size:11px;color:#656d76;line-height:24px}
+  #gateStatus{margin-top:8px;padding:7px 12px;border:1px solid #d0d7de;border-radius:8px;font-size:12px;display:none;background:#f6f8fa}
+  .empty-state{padding:20px;text-align:center;color:#656d76;font-size:13px}
+  .empty-state b{color:#1f2328}
+  .filter-label{font-size:10px;color:#656d76;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
+  #statsRow{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2328;color:#ffffff;padding:8px 20px;border-radius:999px;font-size:12px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+  /* ── Remediation Modal ───────────────────────────────────────────── */
+  #remModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.45);z-index:150;display:none;justify-content:center;align-items:flex-start;padding-top:40px}
+  #remModal .rem-box{background:#fff;border:1px solid #d0d7de;border-radius:12px;width:720px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 12px 32px rgba(0,0,0,0.15);padding:0}
+  .rem-header{padding:16px 20px 12px;border-bottom:1px solid #d0d7de;display:flex;justify-content:space-between;align-items:center}
+  .rem-header h2{font-size:15px;color:#0969da;margin:0}
+  .rem-header .ai-note{font-size:11px;background:#fff8c5;color:#9a6700;border:1px solid #d4a72c;border-radius:6px;padding:3px 10px}
+  .rem-body{padding:16px 20px}
+  /* pipeline track */
+  .pipeline{display:flex;flex-direction:column;gap:0}
+  .p-stage{display:flex;align-items:flex-start;gap:12px;padding:8px 0}
+  .p-stage:not(:last-child){border-left:2px solid #d0d7de;margin-left:11px;padding-left:12px}
+  .p-dot{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-left:-23px;border:2px solid #fff}
+  .p-dot.done{background:#1a7f37;color:#fff}
+  .p-dot.active{background:#0969da;color:#fff;box-shadow:0 0 0 3px rgba(9,105,218,0.2)}
+  .p-dot.wait{background:#d4a72c;color:#fff}
+  .p-dot.fail{background:#cf222e;color:#fff}
+  .p-dot.idle{background:#d0d7de;color:#656d76}
+  .p-label{font-size:13px;font-weight:600;color:#1f2328;line-height:22px}
+  .p-sub{font-size:11px;color:#656d76;margin-top:2px}
+  .p-content{flex:1}
+  /* sections */
+  .rem-section{margin-top:14px;padding:12px 14px;border:1px solid #d0d7de;border-radius:8px;background:#f6f8fa}
+  .rem-section h4{font-size:12px;font-weight:700;color:#1f2328;margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px}
+  .rem-kv{display:grid;grid-template-columns:140px 1fr;gap:3px 8px;font-size:12px}
+  .rem-kv .k{color:#656d76}
+  .rem-kv .v{color:#1f2328;word-break:break-all}
+  .diff-pre{background:#0d1117;color:#e6edf3;border-radius:6px;padding:12px;font-size:11px;overflow-x:auto;white-space:pre;font-family:ui-monospace,Consolas,monospace;margin-top:6px}
+  .diff-pre .add{color:#3fb950}
+  .diff-pre .del{color:#f85149}
+  .diff-pre .hunk{color:#79c0ff}
+  /* ci steps */
+  .ci-step{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px}
+  .ci-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .ci-dot.completed{background:#1a7f37}
+  .ci-dot.failed{background:#cf222e}
+  .ci-dot.running{background:#0969da}
+  /* pr card */
+  .pr-card{border:1px solid #d0d7de;border-radius:8px;padding:12px 14px;background:#fff;margin-top:6px}
+  .pr-title{font-size:13px;font-weight:700;color:#0969da;margin-bottom:6px}
+  .pr-branch{font-size:11px;background:#ddf4ff;color:#0969da;border-radius:4px;padding:1px 8px;display:inline-block;margin-bottom:6px}
+  .pr-ai-note{font-size:11px;background:#fff8c5;color:#9a6700;border:1px solid #d4a72c;border-radius:6px;padding:6px 10px;margin-top:8px}
+  /* action buttons */
+  .rem-actions{padding:12px 20px;border-top:1px solid #d0d7de;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn-approve{background:#1a7f37;color:#fff;border:none;padding:7px 18px;border-radius:6px;font-size:13px;cursor:pointer;font-weight:600}
+  .btn-approve:hover{background:#116329}
+  .btn-approve:disabled{background:#94d3a2;cursor:not-allowed}
+  .btn-merge{background:#0969da;color:#fff;border:none;padding:7px 18px;border-radius:6px;font-size:13px;cursor:pointer;font-weight:600}
+  .btn-merge:hover{background:#0550ae}
+  .btn-merge:disabled{background:#79c0ff;cursor:not-allowed}
+  .btn-close-rem{background:transparent;border:1px solid #d0d7de;color:#656d76;padding:7px 14px;border-radius:6px;font-size:12px;cursor:pointer}
+  .btn-close-rem:hover{border-color:#1f2328;color:#1f2328}
+  .stage-badge{font-size:11px;padding:2px 10px;border-radius:999px;font-weight:600;border:1px solid}
+  .stage-awaiting_approval{background:#fff8c5;color:#9a6700;border-color:#d4a72c}
+  .stage-awaiting_merge{background:#ddf4ff;color:#0969da;border-color:#79c0ff}
+  .stage-merged{background:#dafbe1;color:#1a7f37;border-color:#4ac26b}
+  .stage-ci_failed{background:#ffebe9;color:#cf222e;border-color:#ff8182}
+  .stage-default{background:#f6f8fa;color:#656d76;border-color:#d0d7de}
+</style>
+</head>
+<body>
+
+<div id="topBar">
+  <h1>SDV-GraphIQ</h1>
+  <span class="sub">SDV middleware config analyzer</span>
+  <span class="sep"></span>
+  <input id="searchInput" type="search" placeholder="Search issues..." oninput="filterAndRender()" />
+  <span class="sep"></span>
+  <span class="filter-label">severity</span>
+  <div class="filter-bar" id="sevFilterBar">
+    <button class="filter-btn sev-btn active" data-sev="all" onclick="toggleSevFilter('all',this)">All</button>
+    <button class="filter-btn sev-btn active HIGH" data-sev="HIGH" onclick="toggleSevFilter('HIGH',this)">HIGH</button>
+    <button class="filter-btn sev-btn active MEDIUM" data-sev="MEDIUM" onclick="toggleSevFilter('MEDIUM',this)">MEDIUM</button>
+    <button class="filter-btn sev-btn active LOW" data-sev="LOW" onclick="toggleSevFilter('LOW',this)">LOW</button>
+  </div>
+  <span class="sep"></span>
+  <span class="filter-label">type</span>
+  <div class="filter-bar" id="typeFilterBar">
+    <button class="filter-btn type-btn active" data-type="all" onclick="toggleTypeFilter('all',this)">All</button>
+  </div>
+  <span class="sep"></span>
+  <select id="sortSelect" class="sort-btn" onchange="filterAndRender()" style="font-size:11px;padding:3px 6px">
+    <option value="tier">Sort: Tier</option>
+    <option value="severity">Sort: Severity</option>
+    <option value="type">Sort: Type</option>
+    <option value="service">Sort: Service</option>
+  </select>
+  <button class="e-btn" onclick="exportJSON()" title="Copy issues as JSON">Export</button>
+  <button class="e-btn" onclick="exportGraphSVG()" title="Export graph as SVG">SVG</button>
+  <span class="sep"></span>
+  <div class="filter-bar" id="tierFilterBar">
+    <button class="filter-btn active" data-tier="all" onclick="toggleTierFilter('all',this)">All</button>
+    <button class="filter-btn active" data-tier="T1" onclick="toggleTierFilter('T1',this)">T1</button>
+    <button class="filter-btn active" data-tier="T2" onclick="toggleTierFilter('T2',this)">T2</button>
+    <button class="filter-btn active" data-tier="T3" onclick="toggleTierFilter('T3',this)">T3</button>
+    <button class="filter-btn active" data-tier="T4" onclick="toggleTierFilter('T4',this)">T4</button>
+    <button class="filter-btn active" data-tier="T5" onclick="toggleTierFilter('T5',this)">T5</button>
+  </div>
+</div>
+
+<div id="mainRow">
+
+<div id="sidebar">
+  <div id="statsRow"></div>
+  <div class="summary" id="summary"></div>
+  <div class="legend" id="legend"></div>
+  <div id="detailPanel"></div>
+  <div id="issueList"></div>
+  <div id="gateStatus"></div>
+</div>
+
+<div id="graph">
+  <div id="loading">Scanning workspace...</div>
+  <canvas id="graphCanvas"></canvas>
+  <div id="tooltip"></div>
+</div>
+
+</div>
+
+<div id="explainModal">
+  <div class="modal">
+    <button class="close" onclick="closeExplain()">Close</button>
+    <h2 id="explainTitle">Explanation</h2>
+    <h3>What's happening</h3>
+    <p id="explainBody"></p>
+    <h3>Suggested fix</h3>
+    <p id="explainFix"></p>
+    <h3>Example</h3>
+    <pre id="explainSnippet"></pre>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- Remediation Pipeline Modal -->
+<div id="remModal">
+  <div class="rem-box">
+    <div class="rem-header">
+      <h2 id="remTitle">Remediation Pipeline</h2>
+      <span class="ai-note">⚠️ AI assists — engineer approves — AI never deploys to production</span>
+    </div>
+    <div class="rem-body" id="remBody">Loading...</div>
+    <div class="rem-actions" id="remActions"></div>
+  </div>
+</div>
+
+<script>
+const TIER_COLORS = {T1:"#b91c1c",T2:"#92400e",T3:"#9a3412",T4:"#854d0e",T5:"#6b7280"};
+const TIER_BG = {T1:"#fef2f2",T2:"#fffbeb",T3:"#fff7ed",T4:"#fefce8",T5:"#f9fafb"};
+const SEV_ORDER = {HIGH:3,MEDIUM:2,LOW:1,"":0};
+const TYPE_COLORS = {
+  container: "#1a7f37", build_target: "#0969da", systemd: "#9a3412",
+  bazel_module: "#8250df", registry: "#cf222e", lifecycle: "#bf3989", unknown: "#6b7280"
+};
+const TYPE_LABELS = {
+  container: "Container", build_target: "Build Target", systemd: "Systemd",
+  bazel_module: "Bazel Module", registry: "Registry", lifecycle: "Lifecycle", unknown: "Unknown"
+};
+const LABELS = {T1:"BLOCK",T2:"Review",T3:"BLOCK",T4:"Review",T5:"Info"};
+let issues = [], graphData = {nodes:[],edges:[]};
+let selectedId = null;
+let feedbackMap = {};
+let activeSevFilters = new Set(["all"]);
+let activeTypeFilters = new Set(["all"]);
+let activeTierFilters = new Set(["all"]);
+
+async function loadData() {
+  document.getElementById("loading").style.display = "block";
+  try {
+    const [issRes, graphRes, fbRes, gateRes] = await Promise.all([
+      fetch("/api/issues"), fetch("/api/graph"), fetch("/api/feedback"), fetch("/api/gate")
+    ]);
+    issues = await issRes.json();
+    graphData = await graphRes.json();
+    const fbData = await fbRes.json();
+    feedbackMap = {};
+    fbData.forEach(f => { feedbackMap[f.id] = f.confirmed; });
+    const gate = await gateRes.json();
+    const el = document.getElementById("gateStatus");
+    el.style.display = "block";
+    if (gate.blocks > 0) {
+      el.innerHTML = `<b style="color:#b91c1c">CI BLOCKED</b> — ${gate.blocks} issue(s) in blocking tiers <button onclick="overrideGate()" class="btn-sm btn-explain" style="margin-left:8px">Override</button>`;
+    } else {
+      el.innerHTML = `<b style="color:#1a7f37">Gate PASS</b> — no blocking issues`;
+    }
+    buildTypeFilters();
+    renderUI();
+    renderLegend();
+    renderGraph();
+  } catch(e) {
+    document.getElementById("loading").textContent = "Error: " + e.message;
+  }
+  document.getElementById("loading").style.display = "none";
+}
+
+function buildTypeFilters() {
+  const types = new Set(issues.map(i => i.type));
+  const bar = document.getElementById("typeFilterBar");
+  bar.innerHTML = '<button class="filter-btn type-btn active" data-type="all" onclick="toggleTypeFilter(\'all\',this)">All</button>';
+  [...types].sort().forEach(t => {
+    bar.innerHTML += `<button class="filter-btn type-btn active" data-type="${t}" onclick="toggleTypeFilter('${t}',this)">${t}</button>`;
+  });
+}
+
+function toggleSevFilter(val, btn) {
+  if (val === "all") {
+    activeSevFilters = new Set(["all"]);
+    document.querySelectorAll("#sevFilterBar .sev-btn").forEach(b => b.classList.toggle("active", b === btn));
+  } else {
+    activeSevFilters.delete("all");
+    btn.classList.toggle("active");
+    if (btn.classList.contains("active")) activeSevFilters.add(val);
+    else activeSevFilters.delete(val);
+    if (activeSevFilters.size === 0) activeSevFilters.add("all");
+    const allBtn = document.querySelector("#sevFilterBar .sev-btn[data-sev='all']");
+    allBtn.classList.toggle("active", activeSevFilters.has("all"));
+  }
+  filterAndRender();
+}
+
+function toggleTypeFilter(val, btn) {
+  if (val === "all") {
+    activeTypeFilters = new Set(["all"]);
+    document.querySelectorAll("#typeFilterBar .type-btn").forEach(b => b.classList.toggle("active", b === btn));
+  } else {
+    activeTypeFilters.delete("all");
+    btn.classList.toggle("active");
+    if (btn.classList.contains("active")) activeTypeFilters.add(val);
+    else activeTypeFilters.delete(val);
+    if (activeTypeFilters.size === 0) activeTypeFilters.add("all");
+    const allBtn = document.querySelector("#typeFilterBar .type-btn[data-type='all']");
+    allBtn.classList.toggle("active", activeTypeFilters.has("all"));
+  }
+  filterAndRender();
+}
+
+function toggleTierFilter(val, btn) {
+  if (val === "all") {
+    activeTierFilters = new Set(["all"]);
+    document.querySelectorAll("#tierFilterBar .filter-btn").forEach(b => b.classList.toggle("active", b === btn));
+  } else {
+    activeTierFilters.delete("all");
+    btn.classList.toggle("active");
+    if (btn.classList.contains("active")) activeTierFilters.add(val);
+    else activeTierFilters.delete(val);
+    if (activeTierFilters.size === 0) activeTierFilters.add("all");
+    const allBtn = document.querySelector("#tierFilterBar .filter-btn[data-tier='all']");
+    allBtn.classList.toggle("active", activeTierFilters.has("all"));
+  }
+  filterAndRender();
+}
+
+function getFilteredIssues() {
+  const query = document.getElementById("searchInput").value.toLowerCase().trim();
+  const sortBy = document.getElementById("sortSelect").value;
+  let filtered = issues.filter(i => {
+    if (!activeTierFilters.has("all") && !activeTierFilters.has(i.tier)) return false;
+    if (!activeSevFilters.has("all") && !activeSevFilters.has(i.severity)) return false;
+    if (!activeTypeFilters.has("all") && !activeTypeFilters.has(i.type)) return false;
+    if (query) {
+      const tgt = Array.isArray(i.target_service) ? i.target_service.join(", ") : (i.target_service || "");
+      const searchable = (i.type + " " + i.source_service + " " + tgt + " " + i.evidence + " " + i.tier + " " + i.severity).toLowerCase();
+      if (!searchable.includes(query)) return false;
+    }
+    return true;
+  });
+  filtered.sort((a, b) => {
+    switch (sortBy) {
+      case "severity": return (SEV_ORDER[b.severity]||0) - (SEV_ORDER[a.severity]||0);
+      case "type": return a.type.localeCompare(b.type);
+      case "service": return a.source_service.localeCompare(b.source_service);
+      default: return (parseInt(a.tier[1])||5) - (parseInt(b.tier[1])||5);
+    }
+  });
+  return filtered;
+}
+
+function overrideGate() {
+  fetch("/api/override", {method:"POST"})
+    .then(() => { document.getElementById("gateStatus").innerHTML = `<b style="color:#9a3412">Override applied</b> — block bypassed`; });
+}
+
+function renderLegend() {
+  const legend = document.getElementById("legend");
+  const types = new Set(graphData.nodes.map(n => n.config_type || "unknown"));
+  legend.innerHTML = [...types].sort().map(t =>
+    `<span class="legend-item"><span class="legend-dot" style="background:${TYPE_COLORS[t]||'#6b7280'}"></span>${TYPE_LABELS[t]||t}</span>`
+  ).join("");
+}
+
+function renderDetailPanel(node) {
+  const panel = document.getElementById("detailPanel");
+  if (!node) { panel.style.display = "none"; return; }
+  const deps = (node.required_services||[]).join(", ") || "none";
+  const ports = (node.exposed_ports||[]).join(", ") || "none";
+  const files = (node.source_files||[]).map(f => f.split(/[/\\]/).pop()).join(", ") || "none";
+  panel.style.display = "block";
+  panel.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <strong style="color:#0969da;font-size:14px">${node.label}</strong>
+      <span class="tier ${node.tier}">${node.tier}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 16px">
+      <div><span style="color:#656d76">Type:</span> ${TYPE_LABELS[node.config_type]||node.config_type||"unknown"}</div>
+      <div><span style="color:#656d76">Runtime:</span> ${node.runtime||"N/A"}</div>
+      <div><span style="color:#656d76">Version:</span> ${node.provided_version||node.required_version||"N/A"}</div>
+      <div><span style="color:#656d76">Endpoint:</span> ${node.endpoint||"N/A"}</div>
+      <div><span style="color:#656d76">Ports:</span> ${ports}</div>
+      <div><span style="color:#656d76">Deps:</span> ${deps}</div>
+      <div><span style="color:#656d76">Issues:</span> ${node.issue_count||0}</div>
+      <div style="grid-column:1/-1"><span style="color:#656d76">Files:</span> ${files}</div>
+    </div>`;
+}
+
+function filterAndRender() {
+  renderUI();
+  renderGraph();
+}
+
+function renderUI() {
+  const filtered = getFilteredIssues();
+  const counts = {T1:0,T2:0,T3:0,T4:0,T5:0};
+  const sevCounts = {HIGH:0,MEDIUM:0,LOW:0};
+  issues.forEach(i => {
+    if (counts[i.tier]!==undefined) counts[i.tier]++;
+    if (sevCounts[i.severity]!==undefined) sevCounts[i.severity]++;
+  });
+  const totalBlocked = (counts.T1||0) + (counts.T3||0);
+  const gateStyle = totalBlocked > 0 ? "block" : "ok";
+  const gateText = totalBlocked > 0 ? `\u26A0 Blocked: ${totalBlocked}` : `\u2713 Pass`;
+  document.getElementById("statsRow").innerHTML = `
+    <span class="stats-badge">Total: ${issues.length}</span>
+    <span class="stats-badge">Filtered: ${filtered.length}</span>
+    <span class="stats-badge ${gateStyle}">${gateText}</span>
+    <span class="stats-badge">HIGH: ${sevCounts.HIGH}</span>
+    <span class="stats-badge">MED: ${sevCounts.MEDIUM}</span>
+    <span class="stats-badge">LOW: ${sevCounts.LOW}</span>`;
+  document.getElementById("summary").innerHTML =
+    Object.entries(counts).filter(([_,c]) => c>0).map(([t,c]) =>
+      `<span class="tier ${t}">${t}: ${c}</span>`).join("");
+
+  if (filtered.length === 0) {
+    document.getElementById("issueList").innerHTML =
+      `<div class="empty-state"><b>No issues match</b><br/>Try adjusting your filters or search query.</div>`;
+    return;
+  }
+  document.getElementById("issueList").innerHTML = filtered.map(i => {
+    const fb = feedbackMap[i.id];
+    const fbLabel = fb === true ? '\u2713 Confirmed' : fb === false ? '\u2717 Rejected' : '';
+    const tgt = Array.isArray(i.target_service) ? i.target_service.join(", ") : i.target_service;
+    const escapedTgt = (Array.isArray(i.target_service) ? i.target_service[0] : i.target_service) || '';
+    const isSelected = i.source_service === selectedId;
+    const sevTag = `<span class="sev-tag sev-${i.severity}">${i.severity}</span>`;
+    return `
+    <div class="issue${isSelected ? ' selected' : ''}"
+         data-svc="${i.source_service}"
+         onclick="selectIssue('${i.source_service}')">
+      <div class="hdr">
+        <span class="type">${i.type}${sevTag}</span>
+        <span class="tier ${i.tier}">${i.tier} ${LABELS[i.tier]}</span>
+      </div>
+      <div class="svc">${i.source_service} \u2192 ${tgt}</div>
+      <div class="evidence">${i.evidence}</div>
+      <div class="issue-actions">
+        <button onclick="event.stopPropagation();sendFeedback('${i.id}',true,'${i.type}','${i.source_service}','${escapedTgt}','${i.tier}',${i.confidence})" class="btn-sm btn-confirm">Confirm</button>
+        <button onclick="event.stopPropagation();sendFeedback('${i.id}',false,'${i.type}','${i.source_service}','${escapedTgt}','${i.tier}',${i.confidence})" class="btn-sm btn-reject">Reject</button>
+        <button onclick="event.stopPropagation();explain('${i.id}')" class="btn-sm btn-explain">Explain</button>
+        <button onclick="event.stopPropagation();startRemediation(${JSON.stringify(i).replace(/"/g,'&quot;')})" class="btn-sm" style="color:#8250df;border-color:#8250df" title="Start AI-assisted remediation pipeline">Remediate</button>
+        ${fbLabel ? `<span class="fb-label">${fbLabel}</span>` : ''}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function sendFeedback(issueId, confirmed, issueType, sourceService, targetService, tier, confidence) {
+  fetch("/api/feedback", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({issue_id:issueId, confirmed:confirmed, issue_type:issueType, source_service:sourceService, target_service:targetService, tier:tier, confidence:confidence})
+  }).then(r=>r.json()).then(() => {
+    feedbackMap[issueId] = confirmed;
+    renderUI();
+  });
+}
+function explain(issueId) {
+  const issue = issues.find(i => i.id === issueId);
+  if (!issue) return;
+  fetch("/api/explain-issue", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({issue: issue})
+  }).then(r=>r.json()).then(data => {
+    if (data.status === "ok") {
+      const source = data.explanation.source || "template";
+      const badgeHtml = source === "llm"
+        ? '<span style="display:inline-block;font-size:10px;padding:1px 8px;border-radius:999px;background:#ddf4ff;color:#0969da;font-weight:600;margin-left:8px">AI</span>'
+        : '<span style="display:inline-block;font-size:10px;padding:1px 8px;border-radius:999px;background:#f6f8fa;color:#656d76;font-weight:600;margin-left:8px">Template</span>';
+      const explanation = normalize_explanation(data.explanation);
+      document.getElementById("explainTitle").innerHTML = (should_stringify(explanation.title) || "Explanation") + badgeHtml;
+      document.getElementById("explainBody").textContent = should_stringify(explanation.explanation) || "No details available.";
+      document.getElementById("explainFix").textContent = should_stringify(explanation.fix) || "Review the issue manually.";
+      document.getElementById("explainSnippet").textContent = stringify_snippet(explanation.snippet) || "No automated fix example for this issue type.";
+      document.getElementById("explainModal").style.display = "flex";
+    } else {
+      alert("Explain error: " + (data.message || "unknown"));
+    }
+  }).catch(e => alert("Explain failed: " + e.message));
+}
+
+function closeExplain() {
+  document.getElementById("explainModal").style.display = "none";
+}
+
+function normalize_explanation(input) {
+  if (!input || typeof input !== "object") {
+    return {title: undefined, explanation: "", fix: "", snippet: "", source: "template"};
+  }
+  return {
+    title: input.title,
+    explanation: input.explanation,
+    fix: input.fix,
+    snippet: input.snippet,
+    source: input.source || "template",
+  };
+}
+
+function should_stringify(value) {
+  return typeof value === "string" ? value : String(value);
+}
+
+function stringify_snippet(value) {
+  if (typeof value !== "string") {
+    return value === undefined || value === null ? "" : String(value);
+  }
+  return value;
+}
+
+function selectIssue(svc) {
+  selectedId = svc;
+  const node = graphData.nodes.find(n => n.id === svc) || null;
+  renderDetailPanel(node);
+  renderUI();
+  renderGraph();
+  const el = document.querySelector(`.issue.selected`);
+  if (el) el.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function exportJSON() {
+  const filtered = getFilteredIssues();
+  const text = JSON.stringify(filtered, null, 2);
+  navigator.clipboard.writeText(text).then(() => {
+    showToast(`Copied ${filtered.length} issue(s) to clipboard`);
+  }).catch(() => {
+    const blob = new Blob([text], {type:"application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sdv-issues.json"; a.click();
+  });
+}
+
+function exportGraphSVG() {
+  const svg = [];
+  svg.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}" width="${canvas.width}" height="${canvas.height}">`);
+  svg.push(`<rect width="100%" height="100%" fill="#fafbfc"/>`);
+  const W = canvas.width, H = canvas.height;
+  const nodeCount = graphData.nodes.length;
+  const repulsion = Math.max(12000, nodeCount * 800);
+  const attraction = 0.008;
+  const nodes = graphData.nodes.map(n => ({
+    ...n, x: Math.random() * W * 0.5 + W * 0.25, y: Math.random() * H * 0.5 + H * 0.25,
+    vx: 0, vy: 0
+  }));
+  const nodeMap = {};
+  nodes.forEach(n => nodeMap[n.id] = n);
+  const centerX = W/2, centerY = H/2;
+  for (let iter = 0; iter < 200; iter++) {
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i+1; j < nodes.length; j++) {
+        let dx = nodes[j].x - nodes[i].x, dy = nodes[j].y - nodes[i].y;
+        let dist = Math.max(Math.sqrt(dx*dx + dy*dy), 20);
+        let force = repulsion / (dist * dist);
+        nodes[i].vx -= force * dx / dist; nodes[i].vy -= force * dy / dist;
+        nodes[j].vx += force * dx / dist; nodes[j].vy += force * dy / dist;
+      }
+      nodes[i].vx += (centerX - nodes[i].x) * attraction;
+      nodes[i].vy += (centerY - nodes[i].y) * attraction;
+    }
+    for (const e of graphData.edges) {
+      const s = nodeMap[e.source], t = nodeMap[e.target];
+      if (!s || !t) continue;
+      const dx = t.x - s.x, dy = t.y - s.y;
+      const dist = Math.max(Math.sqrt(dx*dx + dy*dy), 1);
+      s.vx += dx / dist * 0.3; s.vy += dy / dist * 0.3;
+      t.vx -= dx / dist * 0.3; t.vy -= dy / dist * 0.3;
+    }
+    for (const n of nodes) {
+      n.vx *= 0.85; n.vy *= 0.85;
+      n.x += n.vx; n.y += n.vy;
+      n.x = Math.max(50, Math.min(W-50, n.x));
+      n.y = Math.max(50, Math.min(H-50, n.y));
+    }
+  }
+  for (const e of graphData.edges) {
+    const s = nodeMap[e.source], t = nodeMap[e.target];
+    if (!s || !t) continue;
+    svg.push(`<line x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}" stroke="#d0d7de" stroke-width="1.5"/>`);
+    const mx = (s.x + t.x)/2, my = (s.y + t.y)/2;
+    svg.push(`<text x="${mx}" y="${my-5}" fill="#656d76" font-size="9" text-anchor="middle" font-family="sans-serif">${e.type}</text>`);
+  }
+  for (const n of nodes) {
+    const color = TYPE_COLORS[n.config_type] || TIER_COLORS[n.tier] || "#6b7280";
+    svg.push(`<circle cx="${n.x}" cy="${n.y}" r="14" fill="${color}" stroke="#ffffff" stroke-width="2"/>`);
+    svg.push(`<text x="${n.x}" y="${n.y+1}" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle" dominant-baseline="middle" font-family="-apple-system,sans-serif">${n.label.substring(0,8)}</text>`);
+    if (nodeCount <= 15) {
+      const label = n.label.length > 14 ? n.label.substring(0,13)+"\u2026" : n.label;
+      svg.push(`<rect x="${n.x-40}" y="${n.y+17}" width="80" height="16" fill="rgba(255,255,255,0.85)" rx="2"/>`);
+      svg.push(`<text x="${n.x}" y="${n.y+27}" fill="#1f2328" font-size="10" text-anchor="middle" font-family="-apple-system,sans-serif">${label}</text>`);
+    }
+  }
+  svg.push("</svg>");
+  const blob = new Blob([svg.join("\n")], {type:"image/svg+xml"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sdv-graph.svg"; a.click();
+  showToast("SVG exported");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+const canvas = document.getElementById("graphCanvas");
+const ctx = canvas.getContext("2d");
+let animId = null;
+
+function resize() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; }
+window.addEventListener("resize", resize);
+
+function renderGraph() {
+  resize();
+  const w = canvas.width, h = canvas.height;
+  if (graphData.nodes.length === 0) { ctx.clearRect(0,0,w,h); return; }
+  const nodeCount = graphData.nodes.length;
+  const repulsion = Math.max(12000, nodeCount * 800);
+  const attraction = 0.008;
+
+  const nodes = graphData.nodes.map(n => ({
+    ...n, x: Math.random() * w * 0.5 + w * 0.25, y: Math.random() * h * 0.5 + h * 0.25,
+    vx: 0, vy: 0
+  }));
+  const nodeMap = {};
+  nodes.forEach(n => nodeMap[n.id] = n);
+  const centerX = w/2, centerY = h/2;
+
+  function tick() {
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i+1; j < nodes.length; j++) {
+        let dx = nodes[j].x - nodes[i].x;
+        let dy = nodes[j].y - nodes[i].y;
+        let dist = Math.max(Math.sqrt(dx*dx + dy*dy), 20);
+        let force = repulsion / (dist * dist);
+        nodes[i].vx -= force * dx / dist;
+        nodes[i].vy -= force * dy / dist;
+        nodes[j].vx += force * dx / dist;
+        nodes[j].vy += force * dy / dist;
+      }
+      nodes[i].vx += (centerX - nodes[i].x) * attraction;
+      nodes[i].vy += (centerY - nodes[i].y) * attraction;
+    }
+
+    for (const e of graphData.edges) {
+      const s = nodeMap[e.source], t = nodeMap[e.target];
+      if (!s || !t) continue;
+      const dx = t.x - s.x, dy = t.y - s.y;
+      const dist = Math.max(Math.sqrt(dx*dx + dy*dy), 1);
+      const spring = 0.3;
+      s.vx += dx / dist * spring;
+      s.vy += dy / dist * spring;
+      t.vx -= dx / dist * spring;
+      t.vy -= dy / dist * spring;
+    }
+
+    for (const n of nodes) {
+      n.vx *= 0.85; n.vy *= 0.85;
+      n.x += n.vx; n.y += n.vy;
+      n.x = Math.max(50, Math.min(w-50, n.x));
+      n.y = Math.max(50, Math.min(h-50, n.y));
+    }
+
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.04)";
+    ctx.shadowBlur = 4;
+    for (const e of graphData.edges) {
+      const s = nodeMap[e.source], t = nodeMap[e.target];
+      if (!s || !t) continue;
+      ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(t.x, t.y);
+      const isActive = selectedId && (e.source === selectedId || e.target === selectedId);
+      ctx.strokeStyle = isActive ? "#0969da" : "#d0d7de";
+      ctx.lineWidth = isActive ? 2.5 : 1;
+      ctx.stroke();
+      if (!isActive) {
+        const mx = (s.x + t.x) / 2, my = (s.y + t.y) / 2;
+        ctx.fillStyle = "#656d76"; ctx.font = "9px sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+        ctx.fillText(e.type, mx, my - 4);
+      }
+    }
+    ctx.restore();
+
+    for (const n of nodes) {
+      const isSelected = n.id === selectedId;
+      const isConnected = selectedId && graphData.edges.some(e =>
+        (e.source === selectedId && e.target === n.id) || (e.target === selectedId && e.source === n.id));
+      const radius = isSelected ? 24 : isConnected ? 18 : 14;
+      const color = TYPE_COLORS[n.config_type] || TIER_COLORS[n.tier] || "#6b7280";
+
+      ctx.save();
+      ctx.shadowColor = isSelected ? "rgba(9,105,218,0.25)" : "rgba(0,0,0,0.06)";
+      ctx.shadowBlur = isSelected ? 10 : 3;
+      ctx.beginPath(); ctx.arc(n.x, n.y, radius, 0, Math.PI*2);
+      ctx.fillStyle = isSelected ? "#0969da" : color;
+      ctx.fill();
+      ctx.strokeStyle = isConnected ? "#0969da" : "#ffffff";
+      ctx.lineWidth = isConnected ? 3 : 2;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = "#ffffff"; ctx.font = `bold ${isSelected ? 11 : 10}px -apple-system,sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(n.label.substring(0, 8), n.x, n.y);
+
+      if (!isSelected || nodeCount <= 15) {
+        ctx.fillStyle = "#1f2328";
+        ctx.font = "10px -apple-system,sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        const label = n.label.length > 14 ? n.label.substring(0, 13) + "\u2026" : n.label;
+        const tw = ctx.measureText(label).width;
+        const bx = n.x - tw/2 - 4, by = n.y + radius + 2;
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.fillRect(bx, by, tw + 8, 16);
+        ctx.fillStyle = "#1f2328";
+        ctx.fillText(label, n.x, n.y + radius + 3);
+      }
+    }
+  }
+
+  if (animId) cancelAnimationFrame(animId);
+  function loop() { tick(); animId = requestAnimationFrame(loop); }
+  for (let i = 0; i < 120; i++) tick();
+  ctx.clearRect(0, 0, w, h);
+  loop();
+  setTimeout(() => { if (animId) { cancelAnimationFrame(animId); tick(); } }, 2500);
+}
+
+loadData();
+
+// ── Remediation Pipeline ─────────────────────────────────────────────────────
+let currentRid = null;
+
+function startRemediation(issue) {
+  document.getElementById('remModal').style.display = 'flex';
+  document.getElementById('remTitle').textContent = 'Remediation — ' + issue.type + ' in ' + issue.source_service;
+  document.getElementById('remBody').innerHTML = '<div style="padding:20px;color:#656d76">Starting remediation...</div>';
+  document.getElementById('remActions').innerHTML = '';
+  fetch('/api/remediation/start', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({issue})
+  }).then(r => r.json()).then(data => {
+    if (data.status === 'ok') {
+      currentRid = data.remediation.id;
+      renderRemediation(data.remediation);
+    } else {
+      document.getElementById('remBody').innerHTML = '<div style="color:#cf222e;padding:16px">Error: ' + (data.message||'unknown') + '</div>';
+    }
+  }).catch(e => {
+    document.getElementById('remBody').innerHTML = '<div style="color:#cf222e;padding:16px">Network error: ' + e.message + '</div>';
+  });
+}
+
+function closeRemediation() {
+  document.getElementById('remModal').style.display = 'none';
+  currentRid = null;
+}
+
+function approveRemediation() {
+  if (!currentRid) return;
+  document.getElementById('remActions').innerHTML = '<span style="font-size:12px;color:#656d76">Running pipeline...</span>';
+  fetch('/api/remediation/' + currentRid + '/approve', {method: 'POST'})
+    .then(r => r.json()).then(data => {
+      if (data.status === 'ok') renderRemediation(data.remediation);
+    });
+}
+
+function mergeRemediation() {
+  if (!currentRid) return;
+  if (!confirm('Merge this PR? This is a human decision — AI will not deploy to production.')) return;
+  fetch('/api/remediation/' + currentRid + '/merge', {method: 'POST'})
+    .then(r => r.json()).then(data => {
+      if (data.status === 'ok') renderRemediation(data.remediation);
+    });
+}
+
+function renderRemediation(rem) {
+  const stage = rem.stage;
+  const plan = rem.plan || {};
+  const patch = rem.patch || {};
+  const ci = rem.ci_steps || {};
+  const scan = rem.scan_result || {};
+  const pr = rem.pr || {};
+
+  // pipeline stages definition
+  const PIPELINE = [
+    {key:'explained',         label:'AI Explains Issue',          sub:'AI analyses the issue and proposes a fix'},
+    {key:'awaiting_approval', label:'\u{1F9D1}\u200D\u{1F4BB} Engineer Approves Fix', sub:'Human gate — nothing runs until you confirm', human:true},
+    {key:'plan_generated',    label:'Remediation Plan Generated', sub:'Affected files, impact, strategy'},
+    {key:'patch_generated',   label:'Patch / Config Update',      sub:'Git diff preview generated'},
+    {key:'branch_created',    label:'Feature Branch Created',     sub: rem.branch || 'feature/remediation-...'},
+    {key:'ci_running',        label:'CI Pipeline Executed',       sub:'Build, test, security scan, rule validation'},
+    {key:'scan_complete',     label:'Repository Re-Scan',         sub:'Verify issue resolved, check for new findings'},
+    {key:'pr_created',        label:'Pull Request Generated',     sub:'Ready for engineer review'},
+    {key:'awaiting_merge',    label:'\u{1F9D1}\u200D\u{1F4BB} Engineer Reviews & Merges PR', sub:'Human gate — final merge decision', human:true},
+    {key:'merged',            label:'Merged',                     sub:'Remediation complete'},
+  ];
+
+  const ORDER = PIPELINE.map(s => s.key);
+  const stageIdx = ORDER.indexOf(stage);
+
+  // map awaiting_merge back to show all intermediate stages as done
+  const doneKeys = new Set();
+  if (stage === 'awaiting_merge' || stage === 'merged') {
+    ['explained','awaiting_approval','plan_generated','patch_generated',
+     'branch_created','ci_running','scan_complete','pr_created'].forEach(k => doneKeys.add(k));
+  } else if (stage === 'awaiting_approval') {
+    doneKeys.add('explained');
+  }
+
+  function dotClass(key) {
+    if (key === stage) return stage === 'ci_failed' ? 'fail' : (PIPELINE.find(s=>s.key===key)?.human ? 'wait' : 'active');
+    if (doneKeys.has(key)) return 'done';
+    if (ORDER.indexOf(key) < stageIdx) return 'done';
+    return 'idle';
+  }
+
+  let html = '<div class="pipeline">';
+  PIPELINE.forEach((s, idx) => {
+    const dc = dotClass(s.key);
+    const isCurrent = s.key === stage;
+    html += `<div class="p-stage">`;
+    html += `<div class="p-dot ${dc}">${dc==='done'?'\u2713':dc==='fail'?'\u2717':idx+1}</div>`;
+    html += `<div class="p-content">`;
+    html += `<div class="p-label" style="${isCurrent?'color:#0969da':dc==='idle'?'color:#8c959f':''}">${s.label}`;
+    if (s.human) html += ' <span style="font-size:10px;background:#fff8c5;color:#9a6700;border:1px solid #d4a72c;border-radius:4px;padding:1px 6px">HUMAN GATE</span>';
+    html += `</div><div class="p-sub">${s.sub}</div>`;
+    html += '</div></div>';
+  });
+  html += '</div>';
+
+  // Plan section
+  if (plan.summary) {
+    html += `<div class="rem-section"><h4>Remediation Plan</h4><div class="rem-kv">`;
+    html += `<span class="k">Summary</span><span class="v">${plan.summary}</span>`;
+    html += `<span class="k">Impact</span><span class="v">${plan.estimated_impact||'N/A'}</span>`;
+    html += `<span class="k">Confidence</span><span class="v">${plan.confidence ? (plan.confidence*100).toFixed(0)+'%' : 'N/A'}</span>`;
+    html += `<span class="k">Affected Files</span><span class="v">${(plan.affected_files||[]).join(', ')}</span>`;
+    html += `</div></div>`;
+  }
+
+  // Patch section
+  if (patch.diff) {
+    html += `<div class="rem-section"><h4>Patch Preview — ${patch.file||''}</h4>`;
+    html += `<div style="font-size:11px;color:#656d76;margin-bottom:4px">${patch.description||''}</div>`;
+    html += '<div class="diff-pre">' + colorDiff(patch.diff) + '</div></div>';
+  }
+
+  // Branch
+  if (rem.branch) {
+    html += `<div class="rem-section"><h4>Feature Branch</h4>`;
+    html += `<span style="font-size:12px;background:#ddf4ff;color:#0969da;border-radius:4px;padding:2px 10px;font-family:monospace">${rem.branch}</span>`;
+    html += `<div style="font-size:11px;color:#656d76;margin-top:4px">No production branch is modified directly. All changes go through PR review.</div></div>`;
+  }
+
+  // CI steps
+  if (ci.steps && ci.steps.length) {
+    const ciPass = ci.passed;
+    html += `<div class="rem-section"><h4>CI Pipeline — ${ciPass ? '<span style="color:#1a7f37">PASSED</span>' : '<span style="color:#cf222e">FAILED</span>'}</h4>`;
+    ci.steps.forEach(step => {
+      html += `<div class="ci-step"><div class="ci-dot ${step.status}"></div><span>${step.name}</span><span style="margin-left:auto;color:#656d76;font-size:11px">${step.duration_ms}ms</span></div>`;
+    });
+    html += `<div style="font-size:11px;color:#656d76;margin-top:4px">Total: ${ci.total_ms}ms</div></div>`;
+  }
+
+  // Scan result
+  if (scan.summary) {
+    const scanPass = scan.scan_passed;
+    html += `<div class="rem-section"><h4>Repository Re-Scan</h4><div class="rem-kv">`;
+    html += `<span class="k">Result</span><span class="v" style="color:${scanPass?'#1a7f37':'#cf222e'}">${scan.summary}</span>`;
+    if (scan.vulnerabilities_resolved.length) html += `<span class="k">Resolved</span><span class="v">${scan.vulnerabilities_resolved.join(', ')}</span>`;
+    if (scan.remaining_findings.length) html += `<span class="k">Remaining</span><span class="v" style="color:#cf222e">${scan.remaining_findings.join(', ')}</span>`;
+    html += `</div></div>`;
+  }
+
+  // PR card
+  if (pr.title) {
+    const prStatus = pr.status === 'ready_for_review';
+    html += `<div class="rem-section"><h4>Pull Request</h4><div class="pr-card">`;
+    html += `<div class="pr-title">${pr.title}</div>`;
+    html += `<span class="pr-branch">${pr.branch} \u2192 ${pr.base}</span>`;
+    html += `<div style="font-size:12px;color:#656d76;margin:4px 0">${pr.summary}</div>`;
+    html += `<div style="font-size:11px;margin-top:4px"><b>Changed files:</b> ${(pr.changed_files||[]).join(', ')}</div>`;
+    const v = pr.validation||{};
+    html += `<div style="font-size:11px;margin-top:4px;display:flex;gap:10px">`;
+    html += `<span style="color:${v.ci_passed?'#1a7f37':'#cf222e'}">CI: ${v.ci_passed?'\u2713 Pass':'\u2717 Fail'}</span>`;
+    html += `<span style="color:${v.scan_passed?'#1a7f37':'#cf222e'}">Scan: ${v.scan_passed?'\u2713 Pass':'\u2717 Fail'}</span>`;
+    html += `<span style="color:${v.rule_engine==='passed'?'#1a7f37':'#cf222e'}">Rules: ${v.rule_engine==='passed'?'\u2713 Pass':'\u2717 Fail'}</span>`;
+    html += `</div>`;
+    html += `<div class="pr-ai-note">${pr.ai_note}</div>`;
+    html += `</div></div>`;
+  }
+
+  // Merged
+  if (stage === 'merged') {
+    html += `<div style="margin-top:14px;padding:12px 14px;border:1px solid #4ac26b;border-radius:8px;background:#dafbe1;color:#1a7f37;font-size:13px;font-weight:600">\u2713 Remediation merged successfully. Issue resolved.</div>`;
+  }
+
+  document.getElementById('remBody').innerHTML = html;
+
+  // Actions
+  const actions = document.getElementById('remActions');
+  const stageBadgeClass = ['awaiting_approval','awaiting_merge','merged','ci_failed'].includes(stage)
+    ? 'stage-' + stage : 'stage-default';
+  let actHtml = `<span class="stage-badge ${stageBadgeClass}">${stageLabel(stage)}</span>`;
+
+  if (stage === 'awaiting_approval') {
+    actHtml += `<button class="btn-approve" onclick="approveRemediation()">\u2713 Confirm Fix &amp; Run Pipeline</button>`;
+    actHtml += `<span style="font-size:11px;color:#656d76">Nothing runs until you confirm.</span>`;
+  } else if (stage === 'awaiting_merge') {
+    actHtml += `<button class="btn-merge" onclick="mergeRemediation()">Merge PR</button>`;
+    actHtml += `<span style="font-size:11px;color:#656d76">Final merge is a human decision. AI does not deploy to production.</span>`;
+  } else if (stage === 'merged') {
+    actHtml += `<span style="font-size:12px;color:#1a7f37;font-weight:600">\u2713 Complete</span>`;
+  }
+  actHtml += `<button class="btn-close-rem" onclick="closeRemediation()" style="margin-left:auto">Close</button>`;
+  actions.innerHTML = actHtml;
+}
+
+function stageLabel(stage) {
+  const labels = {
+    awaiting_approval: '\u23F3 Awaiting Engineer Approval',
+    awaiting_merge:    '\u23F3 Awaiting Engineer Merge',
+    merged:            '\u2713 Merged',
+    ci_failed:         '\u2717 CI Failed',
+    explained:         'Explained',
+  };
+  return labels[stage] || stage.replace(/_/g,' ');
+}
+
+function colorDiff(diff) {
+  return diff.split('\n').map(line => {
+    const esc = line.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    if (line.startsWith('+++') || line.startsWith('---')) return `<span class="hunk">${esc}</span>`;
+    if (line.startsWith('+')) return `<span class="add">${esc}</span>`;
+    if (line.startsWith('-')) return `<span class="del">${esc}</span>`;
+    if (line.startsWith('@@')) return `<span class="hunk">${esc}</span>`;
+    return esc;
+  }).join('\n');
+}
+</script>
+</body>
+</html>

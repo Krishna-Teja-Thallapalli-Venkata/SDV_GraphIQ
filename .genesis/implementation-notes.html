@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Implementation Notes — SDV-GraphIQ (rolling state)</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --line:#30363d; --ink:#e6edf3; --mut:#8b949e;
+          --ok:#2ea043; --warn:#d29922; --bad:#f85149; --accent:#58a6ff; }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.55 ui-sans-serif,-apple-system,Segoe UI,Roboto,sans-serif;}
+  .wrap{max-width:920px;margin:0 auto;padding:32px 24px 80px;}
+  h1{font-size:24px;margin:0 0 4px;}
+  h2{font-size:17px;margin:28px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px;}
+  .sub{color:var(--mut);margin:0 0 20px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;}
+  .live{border-left:3px solid var(--ok);}
+  code{background:#1f2630;padding:1px 6px;border-radius:5px;font-size:13px;}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{color:var(--mut);font-weight:600;}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);}
+  .pill.live{color:var(--ok);border-color:var(--ok);} .pill.wip{color:var(--warn);border-color:var(--warn);} .pill.gone{color:var(--bad);border-color:var(--bad);}
+  .note{color:var(--mut);font-size:13px;}
+  ul{margin:6px 0;padding-left:20px;} li{margin:3px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Implementation Notes — SDV-GraphIQ</h1>
+  <p class="sub"><b>Rolling source of truth for what is LIVE right now.</b> The wiki can lag; this file
+     cannot. Read this on every session start to avoid rebuilding what exists. This is your
+     <i>git-like restart point</i>: if context is lost, this file rehydrates you.
+      Last updated: <code>2026-07-09</code> · by loop: <code>L1 BUILD</code></p>
+
+  <!-- ───────────── ONE-LINE STATUS ───────────── -->
+  <div class="card live">
+    <b>Now in flight:</b> M1–M13 done — all milestones delivered<br>
+    <b>Active loop:</b> NONE · <b>Current milestone:</b> M13 (done) · <b>Phase:</b> All phases complete<br>
+    <b>Blocked on:</b> none — awaiting next cycle
+  </div>
+
+  <!-- ───────────── WHAT'S LIVE ───────────── -->
+  <h2>What is actually built &amp; live</h2>
+  <div class="card">
+      <table>
+        <thead><tr><th>Capability</th><th>Where (file/route/symbol)</th><th>Status</th><th>Verified by</th></tr></thead>
+        <tbody>
+          <tr><td>Sample SDV workspace (4 demo issues)</td><td><code>samples/</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M1</td></tr>
+          <tr><td>Config parsers (Bazel BUILD, Kanto, Kuksa, compose, systemd)</td><td><code>src/parser/</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M1</td></tr>
+          <tr><td>Service list JSON output</td><td><code>src/parser/run.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M1</td></tr>
+          <tr><td>Rule engine (6 issue types)</td><td><code>src/rules/detection_rules.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M2+M8</td></tr>
+          <tr><td>Confidence provenance scoring</td><td><code>src/rules/confidence.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M2</td></tr>
+          <tr><td>Severity assignment matrix</td><td><code>src/rules/severity.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M2</td></tr>
+          <tr><td>Issue analyzer CLI</td><td><code>src/analyze.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M2</td></tr>
+          <tr><td>5-tier policy (T1–T5 + EV thresholds)</td><td><code>src/policy.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M3</td></tr>
+          <tr><td>CI gate (blocks T1/T3, --override)</td><td><code>src/gate.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M3</td></tr>
+          <tr><td>GitHub Action PR check</td><td><code>.github/workflows/sdv-analyze.yml</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M5</td></tr>
+          <tr><td>Feedback store (SQLite confirm/reject)</td><td><code>src/feedback/store.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M5</td></tr>
+          <tr><td>REST API (issues, graph, feedback, explain, gate)</td><td><code>src/api/server.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M4+M6</td></tr>
+          <tr><td>Web UI (force-directed graph, issue list, filters, search, sort, export)</td><td><code>ui/index.html</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M4+M10+UI</td></tr>
+          <tr><td>MODULE.bazel parser (S-CORE)</td><td><code>src/parser/parsers/bazel_parser.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M6</td></tr>
+          <tr><td>known_good.json parser (S-CORE)</td><td><code>src/parser/parsers/known_good_parser.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M6</td></tr>
+          <tr><td>Lifecycle launch_manager JSON parser</td><td><code>src/parser/parsers/lifecycle_config_parser.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M6</td></tr>
+          <tr><td>LLM explain endpoint (template-based)</td><td><code>src/explain.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M6</td></tr>
+          <tr><td>.bazelrc parser (S-CORE)</td><td><code>src/parser/parsers/bazelrc_parser.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M7</td></tr>
+          <tr><td>mw_com_config.json parser (S-CORE)</td><td><code>src/parser/parsers/mw_com_config_parser.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M7</td></tr>
+          <tr><td>BCR version resolver</td><td><code>src/parser/bcr_resolver.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M7</td></tr>
+          <tr><td>Missing-signal-provider rule</td><td><code>src/rules/detection_rules.py:detect_missing_signal_providers</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M8</td></tr>
+          <tr><td>Missing-runtime-binding rule</td><td><code>src/rules/detection_rules.py:detect_missing_runtime_bindings</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M8</td></tr>
+          <tr><td>CI block hardened (no continue-on-error)</td><td><code>.github/workflows/sdv-analyze.yml</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M9</td></tr>
+          <tr><td>Drift detector (parse-failure spike)</td><td><code>src/drift_detector.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M9</td></tr>
+          <tr><td>Knowledge graph taxonomy (7 config types)</td><td><code>src/api/server.py:build_graph</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M10</td></tr>
+          <tr><td>JSON-schema validation (lifecycle, known_good)</td><td><code>src/json_validator.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M10</td></tr>
+          <tr><td>Canvas 2D graph (zero npm)</td><td><code>ui/index.html</code></td><td><span class="pill live">live</span></td><td>ADR 0004</td></tr>
+          <tr><td>5 ADRs (0001–0005)</td><td><code>.genesis/decisions/</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M12</td></tr>
+          <tr><td>Checkpoints M1–M12</td><td><code>.genesis/checkpoints/</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M12</td></tr>
+          <tr><td>LLM explain package</td><td><code>src/llm/{__init__.py,client.py,prompts.py}</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M13</td></tr>
+          <tr><td>LLM-backed explain path</td><td><code>src/explain.py</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M13</td></tr>
+          <tr><td>Checkpoint M13</td><td><code>.genesis/checkpoints/M13.md</code></td><td><span class="pill live">live</span></td><td>L4 VERIFY M13</td></tr>
+          <tr><td>llm_available() dynamic env read</td><td><code>src/llm/client.py:llm_available</code></td><td><span class="pill live">live</span></td><td>GAP-2 fix · test_m13</td></tr>
+          <tr><td>LLM error stderr logging</td><td><code>src/llm/client.py:generate_explanation</code></td><td><span class="pill live">live</span></td><td>GAP-3 fix · test_m13</td></tr>
+          <tr><td>build_prompt list target_service normalisation</td><td><code>src/llm/prompts.py:build_prompt</code></td><td><span class="pill live">live</span></td><td>GAP-4 fix · test_m13</td></tr>
+          <tr><td>llm_never_decides_block guard (fix+explanation)</td><td><code>src/explain.py:_try_llm</code></td><td><span class="pill live">live</span></td><td>GAP-5 fix · test_m13</td></tr>
+          <tr><td>SYSTEM_PROMPT exported from src.llm</td><td><code>src/llm/__init__.py</code></td><td><span class="pill live">live</span></td><td>GAP-6 fix · test_m13</td></tr>
+          <tr><td>UI explain() JS paren fix</td><td><code>ui/index.html:explain()</code></td><td><span class="pill live">live</span></td><td>GAP-1 fix · test_m13</td></tr>
+          <tr><td>M13 gap tests (48 tests, mocked LLM path)</td><td><code>tests/test_m13.py</code></td><td><span class="pill live">live</span></td><td>GAP-7 · test_m13 48/48</td></tr>
+        </tbody>
+      </table>
+    <p class="note">Append a row the moment a milestone passes L4 VERIFY. The grep in G0 checks against this table.</p>
+  </div>
+
+  <!-- ───────────── DECISIONS THAT BIND ───────────── -->
+  <h2>Decisions that constrain new work</h2>
+  <div class="card">
+    <ul>
+      <li><code>ADR 0001</code> — Monolithic rule engine (Approach A) chosen over plugin-parser or LLM-first → <code>.genesis/decisions/0001-monolithic-rule-engine.md</code></li>
+      <li><code>ADR 0002</code> — Zero-dependency HTTP server (stdlib http.server) over FastAPI/Flask → <code>.genesis/decisions/0002-zero-dep-http-server.md</code></li>
+      <li><code>ADR 0003</code> — S-CORE configs (MODULE.bazel, lifecycle JSON) replace Kuksa/.proto assumptions → <code>.genesis/decisions/0003-score-configs-over-kuksa-proto.md</code></li>
+      <li><code>ADR 0004</code> — Canvas 2D graph kept over React Flow; zero-npm invariant upheld → <code>.genesis/decisions/0004-canvas-2d-over-react-flow.md</code></li>
+      <li><code>ADR 0005</code> — Template-based explanations used instead of real LLM; llm_never_decides_block invariant → <code>.genesis/decisions/0005-llm-template-fallback.md</code></li>
+      <li><code>M13</code> — Real LLM-backed explain path added behind template fallback; `llm_never_decides_block` preserved in LLM path → <code>.genesis/checkpoints/M13.md</code></li>
+      <li><code>M13-gaps</code> — 7 post-delivery gaps closed: JS paren fix, dynamic env vars, stderr logging, list prompt normalisation, widened invariant guard, SYSTEM_PROMPT export, 48-test mocked LLM suite → <code>tests/test_m13.py</code></li>
+      </ul>
+  </div>
+
+  <!-- ───────────── DEVIATION LOG ───────────── -->
+  <h2>Deviations from plan (append-only — the "why we didn't do it the obvious way" log)</h2>
+  <div class="card">
+    <p class="note">Append a row whenever the agent couldn't follow approach A and switched to B.
+       This is the institutional memory genesis would otherwise lose silently.
+       Format: date · couldn't use X because Y · used Z instead · invariant impact.</p>
+    <table>
+      <thead><tr><th>Date</th><th>Milestone</th><th>Planned approach</th><th>Actual approach</th><th>Reason</th><th>Invariant impact</th></tr></thead>
+      <tbody>
+        <tr><td>2026-07-09</td><td>M4</td><td>FastAPI + React (npm)</td><td>Stdlib http.server + vanilla HTML/JS</td><td>Zero dependencies — no npm install needed; no Python deps beyond stdlib</td><td>ADR 0002 — UI is monolithic HTML/JS/CSS; no React ecosystem</td></tr>
+        <tr><td>2026-07-09</td><td>M6</td><td>Kuksa .proto / YAML parser</td><td>S-CORE MODULE.bazel + lifecycle JSON + known_good.json</td><td>Eclipse S-CORE has zero .proto files in real configs</td><td>ADR 0003 — S-CORE is primary target; Kuksa/Kanto/Chariott deferred</td></tr>
+        <tr><td>2026-07-09</td><td>M6</td><td>Real LLM API call for explain</td><td>Template-based explanations with .format()</td><td>No LLM API available in hackathon env; llm_never_decides_block invariant</td><td>ADR 0005 — explain uses templates; real LLM integration deferred to Phase 2</td></tr>
+        <tr><td>2026-07-09</td><td>M11</td><td>React Flow graph</td><td>Canvas 2D force-directed graph</td><td>Zero-npm invariant prohibits React; Canvas 2D is native JS</td><td>ADR 0004 — Canvas 2D works across all browsers without build step</td></tr>
+        <tr><td>2026-07-09</td><td>M7</td><td>Full .bazelrc parsing</td><td>Scaffolding parser only</td><td>No .bazelrc samples with service definitions exist in S-CORE workspace</td><td>bazelrc parser exists but produces zero services — ready when samples appear</td></tr>
+        <tr><td>2026-07-09</td><td>M13-gaps</td><td>Module-level env var constants</td><td>Live os.environ reads inside each function</td><td>Module-level constants freeze at import time; tests patching os.environ after import had no effect</td><td>llm_available() is now fully dynamic; no frozen state</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ───────────── KNOWN GAPS / NEXT ───────────── -->
+  <h2>Known gaps &amp; the ordered Next list</h2>
+  <div class="card">
+    <ol>
+      <li>DONE.html and implementation-notes.html caught up to M12 (just fixed)</li>
+      <li>LLM explain template fallback retained (M13 delivered; LLM optional)</li>
+      <li>Kanto container manifest parser (low priority — S-CORE focused per ADR 0003)</li>
+      <li>Chariott provider metadata parser (low priority)</li>
+      <li>Yocto .bb/.bbappend parser (low priority)</li>
+      <li>README.md LLM extraction (low priority — requires real LLM)</li>
+      <li>Feedback schema: add pr_merged, root_cause_match, estimated_cost_prevented fields</li>
+      <li>Retraining hooks for confidence recalibration (requires accumulated feedback data)</li>
+      <li>Bring-up runtime log correlation (Loop 2 — Phase 2)</li>
+    </ol>
+    <p class="note">Mirror of <code>checkpoints/CURRENT.md → next_action</code>, but human-readable and durable across compaction.</p>
+  </div>
+
+  <!-- ───────────── SESSION LOG (append-only) ───────────── -->
+  <h2>Session log (append-only, newest first)</h2>
+  <div class="card">
+    <p><code>2026-07-09</code> — M1 (parser + samples) shipped. 9 services parsed, 4 demo issues baked, L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M2 (rule engine + severity matrix) shipped. 4 issue types detected, confidence provenance table implemented, L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M3 (policy tier + CI gate) shipped. T1–T5 with EV thresholds, --override flag, L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M4 (API + UI) shipped. Zero-dependency HTTP API + force-directed graph canvas + issue panel. L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M5 (CI Action + Feedback loop) shipped. GitHub Action PR check + SQLite feedback store + UI confirm/reject + override flag. L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M6 (Real S-CORE parsers) shipped. MODULE.bazel, known_good.json, lifecycle JSON parsers. LLM explain endpoint with template-based fallback. 75 test suite. L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M7 (S-CORE extension) shipped. .bazelrc parser, mw_com_config.json parser, BCR version resolver. L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M8 (S-CORE rule pack) shipped. missing-signal-provider, missing-runtime-binding rules. Lifecycle signal stub fixed. L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M9 (CI hardening + drift) shipped. continue-on-error removed, if:always() on downstream steps, drift detector, bugfixes. 65 new tests. L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M10 (Knowledge graph) shipped. 7 config type taxonomy, node detail panel, legend, JSON-schema validation. L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M11 (ADR divergence) shipped. ADR 0004 — Canvas 2D over React Flow, zero-npm invariant. L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M12 (Genesis housekeeping) shipped. 5 ADRs, checkpoints M1–M12, comprehensive README. L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — M13 (LLM explain integration) shipped. `src/llm/` package added, `src/explain.py` rewritten, `/api/explain-issue` passes `known_services`, UI AI badge added. Bug #20260709-llm-import-path fixed. 97/97 tests pass. L4 VERIFY approved.</p>
+    <p><code>2026-07-09</code> — UI enhancements: light mode, search/filter/sort, explain fix, export. Merged to master + pushed to Azure DevOps.</p>
+    <p><code>2026-07-09</code> — M13 gap-closure (branch: fix-explain-modal-templates). 7 gaps fixed: GAP-1 JS paren syntax error in ui/index.html explain(); GAP-2 llm_available() now reads os.environ live (not frozen at import); GAP-3 generate_explanation logs errors to stderr with [sdv-llm] prefix; GAP-4 build_prompt normalises list target_service to comma-separated string; GAP-5 llm_never_decides_block guard widened to cover explanation field in addition to fix; GAP-6 SYSTEM_PROMPT exported from src.llm __init__; GAP-7 tests/test_m13.py added with 48 tests covering all gaps + mocked live LLM path for all 7 issue types. Total: 220 tests passing (48+97+75).</p>
+    <p class="note">One paragraph per session: what shipped, what broke, what's next. This is the narrative the next cold session reads first.</p>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+module(name = "score_workspace_broken")
+
+bazel_dep(name = "score_baselibs", version = "0.2.9")
+bazel_dep(name = "score_communication", version = "0.1.0")
+bazel_dep(name = "score_lifecycle_health", version = "0.1.0")
+bazel_dep(name = "score_missing_module", version = "1.0.0")
+
+git_override(
+    module_name = "score_baselibs",
+    commit = "cab36dd7de92c282f67e78e88032e08585803528",
+    remote = "https://github.com/eclipse-score/baselibs.git",
+)

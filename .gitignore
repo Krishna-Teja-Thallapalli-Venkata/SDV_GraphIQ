@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+*.pyo
+feedback.db
+drift_history.json

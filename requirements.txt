@@ -1,0 +1,2 @@
+# SDV-GraphIQ Dependencies
+pyyaml>=6.0.0  # Required for Kuksa YAML + Docker Compose parsing

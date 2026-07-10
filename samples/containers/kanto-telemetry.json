@@ -1,0 +1,10 @@
+{
+  "name": "telemetry-service",
+  "image": "sdv-telemetry:1.2.0",
+  "requires": ["kuksa-databroker"],
+  "ports": [
+    { "container": 55555, "host": 55555, "protocol": "tcp" }
+  ],
+  "endpoint": "localhost:55555",
+  "version": "1.2.0"
+}

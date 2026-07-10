@@ -1,0 +1,25 @@
+{
+  "services": {
+    "diag-collector": {
+      "endpoint": "diag-collector:9090",
+      "ports": [9090],
+      "depends_on": [],
+      "deprecated_apis": ["v1/diagnostics"],
+      "notes": "Uses deprecated v1 diagnostics API — migrate to v2/diagnostics"
+    },
+    "ota-manager": {
+      "endpoint": "ota-manager:8443",
+      "ports": [8443],
+      "depends_on": [],
+      "speculative_deps": ["update-broker"],
+      "notes": "Heuristic: naming pattern suggests dependency on update-broker (unverified)"
+    },
+    "shadow-service": {
+      "endpoint": "shadow-service:7070",
+      "ports": [7070],
+      "depends_on": [],
+      "unverified_endpoint": "http://10.0.0.5:7070",
+      "notes": "Hardcoded IP endpoint — unverified, may break in dynamic environments"
+    }
+  }
+}
